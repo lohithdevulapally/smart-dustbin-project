@@ -1,0 +1,41 @@
+{
+  "test@example.com": {
+    "email": "test@example.com",
+    "name": "Test User",
+    "passwordHash": "ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f",
+    "total": 0,
+    "createdAt": "2026-05-15T00:00:00.000Z",
+    "lastLogin": "2026-05-15T08:33:20.212Z"
+  },
+  "lohitdevulapalli@gmail.com": {
+    "email": "lohitdevulapalli@gmail.com",
+    "name": "Lohith Devulapally",
+    "passwordHash": null,
+    "total": 1890.2499999999995,
+    "createdAt": "2026-05-15T08:41:30.083Z",
+    "lastLogin": "2026-05-15T20:35:26.746Z",
+    "totalWeight": 273.84
+  },
+  "devulapallylohithkumar@gmail.com": {
+    "email": "devulapallylohithkumar@gmail.com",
+    "name": "Lohith Kumar Devulapally",
+    "passwordHash": null,
+    "total": 708.25,
+    "createdAt": "2026-05-15T08:46:04.372Z",
+    "lastLogin": "2026-05-15T20:18:02.474Z",
+    "totalWeight": 91.31
+  },
+  "}": {
+    "email": "}",
+    "name": "User",
+    "total": 357.70000000000005,
+    "totalWeight": 71.53999999999999
+  },
+  "24071a66f8@vnrvjiet.in": {
+    "email": "24071a66f8@vnrvjiet.in",
+    "name": "DEVULAPALLY LOHITH KUMAR",
+    "passwordHash": "",
+    "total": 390.25,
+    "totalWeight": 78.05
+  }
+}

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Dustbin - Login</title>
+    <link rel="stylesheet" href="style.css" />
+
+    <!-- Google Identity -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+  </head>
+
+  <body class="login-body">
+    <div class="login-container">
+      <div class="login-card">
+        <!-- HEADER -->
+        <div class="login-header">
+          <h1>🗑️ Smart Dustbin</h1>
+          <p>Smart Waste Management System</p>
+        </div>
+
+        <!-- TAB NAVIGATION -->
+        <div class="tab-navigation">
+          <button class="tab-btn active" onclick="switchTab('email')">
+            📧 Email
+          </button>
+          <button class="tab-btn" onclick="switchTab('fingerprint')">
+            👆 Fingerprint
+          </button>
+          <button class="tab-btn" onclick="switchTab('register')">
+            ➕ Register
+          </button>
+        </div>
+
+        <!-- EMAIL LOGIN TAB -->
+        <div id="emailTab" class="tab-content active">
+          <form onsubmit="loginWithEmail(event)">
+            <div class="form-group">
+              <label>Email Address</label>
+              <input
+                type="email"
+                id="loginEmail"
+                placeholder="Enter your email"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label>Password</label>
+              <input
+                type="password"
+                id="loginPassword"
+                placeholder="Enter your password"
+                required
+              />
+            </div>
+
+            <button type="submit" class="login-btn">🔓 Login with Email</button>
+          </form>
+
+          <div class="divider">OR</div>
+
+          <!-- GOOGLE LOGIN -->
+          <div class="google-login">
+            <div
+              id="g_id_onload"
+              data-client_id="1038161243768-3g0lgfoegjh29nar663og9si2sd3sc4f.apps.googleusercontent.com"
+              data-callback="handleGoogleLogin"
+              data-auto_prompt="false"
+            ></div>
+
+            <div
+              class="g_id_signin"
+              data-type="standard"
+              data-size="large"
+              data-theme="outline"
+              data-text="sign_in_with"
+            ></div>
+          </div>
+        </div>
+
+        <!-- FINGERPRINT LOGIN TAB -->
+        <div id="fingerprintTab" class="tab-content" style="display: none">
+          <div class="fingerprint-section">
+            <div class="fingerprint-icon">👆</div>
+            <p class="fingerprint-instruction">
+              Place your finger on the scanner
+            </p>
+            <button
+              type="button"
+              class="fingerprint-btn"
+              onclick="scanFingerprint()"
+            >
+              🔍 Scan Fingerprint
+            </button>
+          </div>
+        </div>
+
+        <!-- REGISTRATION TAB -->
+        <div id="registerTab" class="tab-content" style="display: none">
+          <form onsubmit="registerUser(event)">
+            <div class="form-group">
+              <label>Full Name</label>
+              <input
+                type="text"
+                id="registerName"
+                placeholder="Enter your name"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label>Email Address</label>
+              <input
+                type="email"
+                id="registerEmail"
+                placeholder="Enter your email"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label>Password (min 6 characters)</label>
+              <input
+                type="password"
+                id="registerPassword"
+                placeholder="Create a password"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label>Confirm Password</label>
+              <input
+                type="password"
+                id="confirmPassword"
+                placeholder="Confirm your password"
+                required
+              />
+            </div>
+
+            <button type="submit" class="login-btn">✅ Create Account</button>
+          </form>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="login-footer">
+          <p>Secure Smart System • 2026</p>
+        </div>
+      </div>
+    </div>
+
+    <script src="login-script.js"></script>
+  </body>
+</html>

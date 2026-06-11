@@ -1,0 +1,481 @@
+// Smart Dustbin Backend Server
+// Node.js + Express (JWT Secured, Clean)
+
+const express = require("express");
+const cors = require("cors");
+const dotenv = require("dotenv");
+const rateLimit = require("express-rate-limit");
+const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
+
+dotenv.config();
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+const SECRET = process.env.JWT_SECRET || "secretkey";
+
+// =========================================
+// 💾 DATA PERSISTENCE
+// =========================================
+const DATA_DIR = path.join(__dirname, "data");
+const USERS_FILE = path.join(DATA_DIR, "users.json");
+const FINGERPRINTS_FILE = path.join(DATA_DIR, "fingerprints.json");
+
+// Ensure data directory exists
+if (!fs.existsSync(DATA_DIR)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+}
+
+// Load users and fingerprints from file
+let users = {};
+let fingerprints = {};
+
+if (fs.existsSync(USERS_FILE)) {
+  try {
+    users = JSON.parse(fs.readFileSync(USERS_FILE, "utf8"));
+    console.log(`Loaded ${Object.keys(users).length} users from database`);
+  } catch (error) {
+    console.error("Error loading users:", error);
+    users = {};
+  }
+}
+
+if (fs.existsSync(FINGERPRINTS_FILE)) {
+  try {
+    fingerprints = JSON.parse(fs.readFileSync(FINGERPRINTS_FILE, "utf8"));
+  } catch (error) {
+    console.error("Error loading fingerprints:", error);
+    fingerprints = {};
+  }
+}
+
+// Helper functions to save data
+function saveUsers() {
+  try {
+    fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
+  } catch (error) {
+    console.error("Error saving users:", error);
+  }
+}
+
+function saveFingerprints() {
+  try {
+    fs.writeFileSync(FINGERPRINTS_FILE, JSON.stringify(fingerprints, null, 2));
+  } catch (error) {
+    console.error("Error saving fingerprints:", error);
+  }
+}
+
+// =========================================
+// 🔐 SECURITY MIDDLEWARE
+// =========================================
+
+// Debug middleware - log all requests
+app.use((req, res, next) => {
+  console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`);
+  next();
+});
+
+app.use(
+  cors({
+    origin: "*",
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+);
+
+app.use(express.json());
+
+// Rate limiting
+app.use(
+  "/api/",
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+  }),
+);
+
+// =========================================
+// 🔐 AUTH MIDDLEWARE
+// =========================================
+function auth(req, res, next) {
+  const header = req.headers.authorization;
+
+  if (!header) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  try {
+    const token = header.split(" ")[1];
+    const decoded = jwt.verify(token, SECRET);
+    req.user = decoded;
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: "Invalid token" });
+  }
+}
+
+// =========================================
+// 🔐 REGISTRATION ENDPOINT
+// =========================================
+app.post("/api/auth/register", (req, res) => {
+  const { name, email, password } = req.body;
+
+  // Validation
+  if (!name || !email || !password) {
+    return res.status(400).json({ error: "Missing required fields" });
+  }
+
+  if (password.length < 6) {
+    return res
+      .status(400)
+      .json({ error: "Password must be at least 6 characters" });
+  }
+
+  // Check if user already exists
+  if (users[email]) {
+    return res.status(409).json({ error: "User already exists" });
+  }
+
+  // Hash password
+  const passwordHash = crypto
+    .createHash("sha256")
+    .update(password)
+    .digest("hex");
+
+  // Create new user
+  users[email] = {
+    email,
+    name,
+    passwordHash,
+    total: 0,
+    createdAt: new Date(),
+    lastLogin: new Date(),
+  };
+
+  saveUsers();
+  console.log("New user registered:", email);
+
+  // Generate JWT
+  const token = jwt.sign({ email }, SECRET, { expiresIn: "24h" });
+
+  res.status(201).json({
+    user: {
+      email: users[email].email,
+      name: users[email].name,
+      total: users[email].total,
+    },
+    token,
+    isNewUser: true,
+  });
+});
+
+// =========================================
+// 🔐 LOGIN ENDPOINT (AUTO SIGNUP + JWT)
+// =========================================
+app.post("/api/auth/login", (req, res) => {
+  const { email, password, name, isGoogle } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ error: "Email is required" });
+  }
+
+  let isNewUser = false;
+
+  // Google login - auto-create or login
+  if (isGoogle) {
+    if (!users[email]) {
+      isNewUser = true;
+      users[email] = {
+        email,
+        name: name || "User",
+        passwordHash: null,
+        total: 0,
+        createdAt: new Date(),
+        lastLogin: new Date(),
+      };
+      saveUsers();
+      console.log("New Google user created:", email);
+    } else {
+      users[email].lastLogin = new Date();
+      saveUsers();
+    }
+  } else {
+    // Regular email/password login
+    if (!password) {
+      return res.status(400).json({ error: "Password is required" });
+    }
+
+    if (!users[email]) {
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
+
+    const passwordHash = crypto
+      .createHash("sha256")
+      .update(password)
+      .digest("hex");
+
+    if (users[email].passwordHash !== passwordHash) {
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
+
+    users[email].lastLogin = new Date();
+    saveUsers();
+  }
+
+  console.log("User login:", email);
+
+  // Generate JWT
+  const token = jwt.sign({ email }, SECRET, { expiresIn: "24h" });
+
+  res.json({
+    user: {
+      email: users[email].email,
+      name: users[email].name,
+      total: users[email].total,
+    },
+    token,
+    isNewUser,
+  });
+});
+
+// =========================================
+// ♻️ ADD WASTE (PROTECTED)
+// =========================================
+app.post("/api/dustbin/add", auth, (req, res) => {
+  const { weight } = req.body;
+  const email = req.user.email;
+
+  // Validation
+  if (typeof weight !== "number" || weight < 0) {
+    return res.status(400).json({ error: "Invalid weight input" });
+  }
+
+  if (!users[email]) {
+    return res.status(404).json({ error: "User not found" });
+  }
+
+  let reward = 0;
+
+  // Calculate reward (₹5 per 1kg)
+  if (weight >= 1) {
+    reward = Math.floor(weight) * 5;
+    users[email].total += reward;
+    saveUsers();
+  }
+
+  console.log("Waste added:", weight, "kg, Reward:", reward, "User:", email);
+
+  res.json({
+    reward,
+    total: users[email].total,
+    message:
+      reward > 0 ? `Earned ₹${reward}!` : "Add more waste to earn rewards",
+  });
+});
+
+// =========================================
+// 👤 GET USER DATA (PROTECTED)
+// =========================================
+app.get("/api/users/me", auth, (req, res) => {
+  const email = req.user.email;
+
+  if (!users[email]) {
+    return res.status(404).json({ error: "User not found" });
+  }
+
+  const user = users[email];
+  res.json({
+    email: user.email,
+    name: user.name,
+    total: user.total,
+    createdAt: user.createdAt,
+    lastLogin: user.lastLogin,
+  });
+});
+
+// =========================================
+// 🔐 UPDATE USER PROFILE (PROTECTED)
+// =========================================
+app.put("/api/users/me", auth, (req, res) => {
+  const { name, password } = req.body;
+  const email = req.user.email;
+
+  if (!users[email]) {
+    return res.status(404).json({ error: "User not found" });
+  }
+
+  if (name) {
+    users[email].name = name;
+  }
+
+  if (password) {
+    if (password.length < 6) {
+      return res
+        .status(400)
+        .json({ error: "Password must be at least 6 characters" });
+    }
+    users[email].passwordHash = crypto
+      .createHash("sha256")
+      .update(password)
+      .digest("hex");
+  }
+
+  saveUsers();
+
+  res.json({
+    message: "Profile updated",
+    user: {
+      email: users[email].email,
+      name: users[email].name,
+      total: users[email].total,
+    },
+  });
+});
+
+// =========================================
+// 👆 FINGERPRINT ENROLLMENT (PROTECTED)
+// =========================================
+app.post("/api/biometric/enroll", auth, (req, res) => {
+  const { fingerprintData } = req.body;
+  const email = req.user.email;
+
+  if (!fingerprintData) {
+    return res.status(400).json({ error: "Fingerprint data required" });
+  }
+
+  if (!users[email]) {
+    return res.status(404).json({ error: "User not found" });
+  }
+
+  // Store fingerprint hash
+  const fingerHash = crypto
+    .createHash("sha256")
+    .update(fingerprintData)
+    .digest("hex");
+  fingerprints[email] = fingerHash;
+  saveFingerprints();
+
+  console.log("Fingerprint enrolled for:", email);
+
+  res.json({
+    message: "Fingerprint enrolled successfully",
+    enrolled: true,
+  });
+});
+
+// =========================================
+// 👆 FINGERPRINT SCAN & LOGIN
+// =========================================
+app.post("/api/biometric/scan", (req, res) => {
+  const { fingerprintData } = req.body;
+
+  if (!fingerprintData) {
+    return res.status(400).json({ error: "Fingerprint data required" });
+  }
+
+  // Simulate fingerprint matching
+  const fingerHash = crypto
+    .createHash("sha256")
+    .update(fingerprintData)
+    .digest("hex");
+
+  // Find matching user
+  let matchedEmail = null;
+  for (const email in fingerprints) {
+    if (fingerprints[email] === fingerHash) {
+      matchedEmail = email;
+      break;
+    }
+  }
+
+  if (!matchedEmail) {
+    return res.status(401).json({
+      error: "Fingerprint not recognized",
+      found: false,
+    });
+  }
+
+  const user = users[matchedEmail];
+  const token = jwt.sign({ email: matchedEmail }, SECRET, { expiresIn: "24h" });
+
+  user.lastLogin = new Date();
+  saveUsers();
+
+  console.log("Fingerprint login successful:", matchedEmail);
+
+  res.json({
+    found: true,
+    email: matchedEmail,
+    name: user.name,
+    token,
+    user: {
+      email: user.email,
+      name: user.name,
+      total: user.total,
+    },
+  });
+});
+
+// =========================================
+// 📊 SYSTEM STATUS
+// =========================================
+app.get("/api/system", (req, res) => {
+  res.json({
+    status: "Online",
+    users: Object.keys(users).length,
+    capacity: Math.floor(Math.random() * 100),
+    timestamp: new Date(),
+    version: "2.0",
+  });
+});
+
+// =========================================
+// ❤️ HEALTH CHECK
+// =========================================
+app.get("/health", (req, res) => {
+  res.json({
+    status: "OK",
+    message: "Server is running",
+    uptime: process.uptime(),
+  });
+});
+
+// =========================================
+// ❌ 404 HANDLER
+// =========================================
+app.use((req, res) => {
+  res.status(404).json({ error: "Endpoint not found" });
+});
+
+// =========================================
+// 🚨 ERROR HANDLER
+// =========================================
+app.use((err, req, res, next) => {
+  console.error("Server Error:", err);
+  res
+    .status(500)
+    .json({ error: "Internal Server Error", message: err.message });
+});
+
+// =========================================
+// 🚀 START SERVER
+// =========================================
+app.listen(PORT, () => {
+  console.log(`
+╔════════════════════════════════════════╗
+║   Smart Dustbin Server Started ✅      ║
+╠════════════════════════════════════════╣
+║   Port: ${PORT}                        ║
+║   Mode: ${process.env.NODE_ENV || "dev"}            ║
+║   Auth: JWT + Multi-Auth               ║
+║   Features: Google, Email, Fingerprint ║
+║   Reward: ₹5 per 1kg                   ║
+║   URL: http://localhost:${PORT}        ║
+╚════════════════════════════════════════╝
+`);
+});
+
+module.exports = app;

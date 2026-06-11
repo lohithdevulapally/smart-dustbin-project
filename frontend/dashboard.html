@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        Smart Dustbin - Dashboard
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="style.css"
+    >
+
+</head>
+
+<body class="dashboard-body">
+
+<div class="dashboard-container">
+
+    <!-- ================================= -->
+    <!-- NAVBAR -->
+    <!-- ================================= -->
+
+    <nav class="navbar">
+
+        <div class="nav-brand">
+
+            <h2>
+                🗑️ Smart Dustbin Dashboard
+            </h2>
+
+        </div>
+
+        <div class="nav-menu">
+
+            <span id="user-name">
+                Welcome, User
+            </span>
+
+            <button
+                class="logout-btn"
+                onclick="logout()"
+            >
+
+                Logout
+
+            </button>
+
+        </div>
+
+    </nav>
+
+    <!-- ================================= -->
+    <!-- MAIN -->
+    <!-- ================================= -->
+
+    <main class="dashboard-main">
+
+        <!-- ================================= -->
+        <!-- STATS -->
+        <!-- ================================= -->
+
+        <section class="stats-section">
+
+            <div class="stat-card">
+
+                <div class="stat-icon">
+                    📊
+                </div>
+
+                <h3>
+                    Capacity
+                </h3>
+
+                <p
+                    class="stat-value"
+                    id="capacity"
+                >
+                    0%
+                </p>
+
+            </div>
+
+            <div class="stat-card">
+
+                <div class="stat-icon">
+                    ⚖️
+                </div>
+
+                <h3>
+                    Weight
+                </h3>
+
+                <p
+                    class="stat-value"
+                    id="weight"
+                >
+                    0.00 kg
+                </p>
+
+            </div>
+
+            <div class="stat-card">
+
+                <div class="stat-icon">
+                    💰
+                </div>
+
+                <h3>
+                    Current Reward
+                </h3>
+
+                <p
+                    class="stat-value"
+                    id="reward"
+                >
+                    ₹0.00
+                </p>
+
+            </div>
+
+            <div class="stat-card">
+
+                <div class="stat-icon">
+                    💵
+                </div>
+
+                <h3>
+                    Total Earned
+                </h3>
+
+                <p
+                    class="stat-value"
+                    id="total"
+                >
+                    ₹0.00
+                </p>
+
+            </div>
+
+        </section>
+
+        <!-- ================================= -->
+        <!-- CONTROL PANEL -->
+        <!-- ================================= -->
+
+        <section class="control-section">
+
+            <h2>
+                Control Panel
+            </h2>
+
+            <div class="control-grid">
+
+                <div class="control-card">
+
+                    <h3>
+                        Dustbin Status
+                    </h3>
+
+                    <p id="dustbin-status">
+                        Online
+                    </p>
+
+                    <button
+                        class="action-btn"
+                        onclick="checkStatus()"
+                    >
+
+                        🔍 Check Status
+
+                    </button>
+
+                </div>
+
+                <div class="control-card">
+
+                    <h3>
+                        Add Waste
+                    </h3>
+
+                    <p>
+                        Track waste disposal
+                    </p>
+
+                    <button
+                        class="action-btn"
+                        onclick="addWaste()"
+                    >
+
+                        ➕ Add Waste
+
+                    </button>
+
+                </div>
+
+                <div class="control-card">
+
+                    <h3>
+                        System Info
+                    </h3>
+
+                    <p id="system-info">
+                        Smart Dustbin v2.0
+                    </p>
+
+                    <button
+                        class="action-btn"
+                        onclick="loadSystemInfo()"
+                    >
+
+                        ℹ️ Refresh Info
+
+                    </button>
+
+                </div>
+
+                <div class="control-card">
+
+                    <h3>
+                        Reward Logic
+                    </h3>
+
+                    <p>
+                        ₹5 per 1kg waste
+                    </p>
+
+                    <button
+                        class="action-btn"
+                        onclick="showRewardInfo()"
+                    >
+
+                        💡 View Info
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ================================= -->
+        <!-- INTERACTIVE DUSTBIN -->
+        <!-- ================================= -->
+
+        <section class="progress-section">
+
+            <h2>
+                🗑️ Smart Dustbin Fill Level
+            </h2>
+
+            <div class="dustbin-wrapper">
+
+                <div class="dustbin">
+
+                    <!-- Lid -->
+
+                    <div class="dustbin-lid"></div>
+
+                    <!-- Fill -->
+
+                    <div
+                        class="dustbin-fill"
+                        id="fill-bar"
+                    >
+
+                        <span
+                            class="fill-percent"
+                            id="fill-percentage"
+                        >
+
+                            0%
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <p class="progress-info">
+
+                Current capacity:
+
+                <span id="capacity-info">
+
+                    0%
+
+                </span>
+
+            </p>
+
+        </section>
+
+        <!-- ================================= -->
+        <!-- RECENT ACTIVITIES -->
+        <!-- ================================= -->
+
+        <section class="activity-section">
+
+            <h2>
+                Recent Activities
+            </h2>
+
+            <div
+                class="activity-list"
+                id="activity-list"
+            >
+
+                <div class="no-activity">
+
+                    No recent activities
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- ================================= -->
+    <!-- FOOTER -->
+    <!-- ================================= -->
+
+    <footer class="dashboard-footer">
+
+        <p>
+            © 2026 Smart Dustbin Project
+        </p>
+
+    </footer>
+
+</div>
+
+<!-- ================================= -->
+<!-- SCRIPT -->
+<!-- ================================= -->
+
+<script src="dashboard-script.js"></script>
+
+</body>
+</html>
